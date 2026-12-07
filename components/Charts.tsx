@@ -103,19 +103,23 @@ export function LineChart({ data, label }: { data: { period: string; value: numb
 export function CompareBars({
   data,
   unit,
+  baselineLabel = "Baseline",
+  latestLabel = "Latest",
 }: {
   data: { type: string; baseline: number; latest: number }[];
   unit: string;
+  baselineLabel?: string;
+  latestLabel?: string;
 }) {
   const max = Math.max(...data.flatMap((d) => [d.baseline, d.latest]));
   return (
     <div className="chart">
       <div className="legend">
         <span>
-          <i className="swatch swatch-baseline" /> Baseline (Q1 &rsquo;25)
+          <i className="swatch swatch-baseline" /> {baselineLabel}
         </span>
         <span>
-          <i className="swatch swatch-latest" /> Latest (Q3 &rsquo;26)
+          <i className="swatch swatch-latest" /> {latestLabel}
         </span>
       </div>
       <div className="hbars">
