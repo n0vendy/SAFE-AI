@@ -1,6 +1,5 @@
-import { allQuestions } from "@/lib/survey";
+import { validateAnswers } from "@/lib/validate";
 
-const KNOWN_IDS = new Set(allQuestions.flatMap((q) => [q.id, `${q.id}_other`]));
 const RECEIPT = /^SAFE-[0-9A-F]{8}$/;
 const MAX_BODY_BYTES = 20_000;
 
@@ -20,8 +19,10 @@ export async function POST(request: Request) {
     return Response.json({ error: "Invalid report." }, { status: 400 });
   }
 
-  // Keep only fields the survey defines, so nothing extra (or identifying) slips through.
-  const clean = Object.fromEntries(Object.entries(answers).filter(([key]) => KNOWN_IDS.has(key)));
+  // Keep only fields and options the survey defines, so nothing extra (or identifying) slips through.
+  const result = validateAnswers(answers as Record<string, unknown>);
+  if ("error" in result) return Response.json({ error: result.error }, { status: 400 });
+  const clean = result.answers;
   if (Object.keys(clean).length === 0) {
     return Response.json({ error: "Please answer at least one question before submitting." }, { status: 400 });
   }

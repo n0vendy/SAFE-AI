@@ -1,9 +1,11 @@
-import { OTHER, sections, type Answers, type Question } from "@/lib/survey";
+import { OTHER, allQuestions, type Answers, type Question } from "@/lib/survey";
 
 export const MAX_TEXT_LENGTH = 2000; // matches the textarea maxLength in ReportForm
+export const MAX_SHORT_TEXT_LENGTH = 200; // matches the one-line input maxLength
 export const MAX_OTHER_LENGTH = 200; // matches the "Other" input maxLength
 
-const QUESTIONS: Question[] = sections.flatMap((s) => s.questions);
+const QUESTIONS: Question[] = allQuestions;
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const INVALID = { error: "Invalid report." } as const;
 
 type Result = { answers: Answers } | { error: string };
@@ -33,19 +35,26 @@ function checkValue(q: Question, v: unknown): Answers[string] | undefined | null
       return picks;
     }
 
-    case "matrix": {
+    case "when": {
       if (!isPlainObject(v)) return null;
-      const rows = new Set(q.rows);
-      const scale = new Set(q.scale);
-      const entries = Object.entries(v);
-      if (!entries.every(([row, val]) => rows.has(row) && typeof val === "string" && scale.has(val))) return null;
-      return entries.length ? (Object.fromEntries(entries) as Record<string, string>) : undefined;
+      const { date, shift, ...rest } = v;
+      if (Object.keys(rest).length) return null;
+      const out: Record<string, string> = {};
+      if (date !== undefined && date !== "") {
+        if (typeof date !== "string" || !DATE.test(date) || Number.isNaN(Date.parse(date))) return null;
+        out.date = date;
+      }
+      if (shift !== undefined && shift !== "") {
+        if (typeof shift !== "string" || !q.shifts.includes(shift)) return null;
+        out.shift = shift;
+      }
+      return Object.keys(out).length ? out : undefined;
     }
 
     case "text": {
       if (typeof v !== "string") return null;
       const text = v.trim();
-      if (text.length > MAX_TEXT_LENGTH) return null;
+      if (text.length > (q.short ? MAX_SHORT_TEXT_LENGTH : MAX_TEXT_LENGTH)) return null;
       return text || undefined;
     }
   }
