@@ -1,7 +1,17 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { CompareBars, LineChart, SimpleBars } from "@/components/Charts";
-import { SAMPLE_DATA, exposure, feelSafe, headline, outcomes, reportingRate, timeToReport } from "@/lib/impactData";
+import { ComparePercentBars, PercentBars } from "@/components/Charts";
+import {
+  findings,
+  headline,
+  infrastructure,
+  prevalence,
+  reporting,
+  sample,
+  settingComparison,
+  settings,
+  staffAskFor,
+} from "@/lib/impactData";
 
 export const metadata: Metadata = { title: "Staff impact" };
 
@@ -9,17 +19,18 @@ export default function ImpactPage() {
   return (
     <section className="section page-top">
       <div className="container">
-        <p className="eyebrow">Staff impact</p>
-        <h1>What changes when staff can speak up safely</h1>
+        <p className="eyebrow">Staff impact · Baseline survey</p>
+        <h1>What staff told us</h1>
         <p className="lead">
-          How SAFE.AI affects incident exposure, staff confidence and reporting across our pilot facilities. All figures are pooled — no
-          individual or unit can be identified.
+          Before launching SAFE.AI, we surveyed {sample.respondents} healthcare workers across {sample.hospitals} hospital sites and{" "}
+          {sample.hospices} hospice about aggression at work, the safeguards around them, and whether they report what happens. All figures are
+          pooled — no individual can be identified.
         </p>
-        {SAMPLE_DATA && (
-          <div className="notice">
-            <strong>Sample data.</strong> These figures are placeholders for layout and testing only. They are not real results.
-          </div>
-        )}
+        <div className="notice">
+          <strong>Preliminary findings.</strong> With {sample.respondents} respondents, these results show early trends but can&rsquo;t be
+          generalised to a wider population with confidence. There were no doctors at the hospice, so the most reliable comparisons are within
+          each site and between hospital and hospice nurses.
+        </div>
 
         <div className="stats">
           {headline.map((s) => (
@@ -34,44 +45,60 @@ export default function ImpactPage() {
         <div className="chart-grid">
           <figure className="chart-card">
             <figcaption>
-              <h3>Staff who feel safe at work</h3>
-              <p className="muted small">Share agreeing with &ldquo;I feel safe at work,&rdquo; by quarter</p>
+              <h3>Incidents in the past 6 months</h3>
+              <p className="muted small">
+                Share of all {sample.respondents} respondents. 24.2% (8/33) experienced verbal insults more than 5 times.
+              </p>
             </figcaption>
-            <LineChart data={feelSafe} label="Feel safe at work" />
+            <PercentBars data={prevalence} valueLabel="Respondents" />
           </figure>
 
           <figure className="chart-card">
             <figcaption>
-              <h3>Incidents are reported, not absorbed</h3>
-              <p className="muted small">Share of experienced incidents that were reported, by quarter</p>
+              <h3>Most incidents go unreported</h3>
+              <p className="muted small">Of the 25 staff who experienced an incident (one did not answer)</p>
             </figcaption>
-            <LineChart data={reportingRate} label="Incidents reported" />
+            <PercentBars data={reporting} valueLabel="Staff with an incident" />
           </figure>
 
           <figure className="chart-card">
             <figcaption>
-              <h3>Incident exposure</h3>
-              <p className="muted small">Incidents per 100 staff per quarter</p>
+              <h3>Safeguards in place</h3>
+              <p className="muted small">Share of all {sample.respondents} respondents who said each is available at work</p>
             </figcaption>
-            <CompareBars data={exposure} unit="per 100 staff" />
+            <PercentBars data={infrastructure} valueLabel="Respondents" />
           </figure>
 
           <figure className="chart-card">
             <figcaption>
-              <h3>Time to report</h3>
-              <p className="muted small">Median minutes to file one report</p>
+              <h3>Hospices are better equipped</h3>
+              <p className="muted small">Share of staff in each setting</p>
             </figcaption>
-            <SimpleBars data={timeToReport} highlight="SAFE.AI" unit="min" />
+            <ComparePercentBars data={settingComparison} labels={settings} />
           </figure>
+        </div>
+
+        <p className="eyebrow">Key findings</p>
+        <h2>Patterns behind the numbers</h2>
+        <div className="cards">
+          {findings.map((f) => (
+            <div key={f.title} className="card">
+              <h3>{f.title}</h3>
+              <p>{f.text}</p>
+            </div>
+          ))}
         </div>
 
         <div className="split outcomes">
           <div>
-            <p className="eyebrow">From reports to action</p>
-            <h2>Changes made because staff reported</h2>
+            <p className="eyebrow">In their own words</p>
+            <h2>What staff in both settings asked for</h2>
+            <p className="muted">
+              Neither the hospitals nor the hospice have on-site security staff. Open-text answers from both settings repeatedly asked for:
+            </p>
           </div>
           <ul className="checklist">
-            {outcomes.map((o) => (
+            {staffAskFor.map((o) => (
               <li key={o}>{o}</li>
             ))}
           </ul>

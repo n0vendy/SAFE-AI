@@ -1,11 +1,10 @@
-// Placeholder survey. Replace questions here; the report form renders from this file.
-
-export type Option = { value: string; label: string };
+// SAFE Incident Report Form. The report form renders from this file.
 
 type Base = {
   id: string;
   label: string;
   help?: string;
+  required?: boolean;
   // Only show this question when the predicate holds for the current answers.
   showIf?: (answers: Answers) => boolean;
 };
@@ -16,222 +15,247 @@ export type MultiQuestion = Base & {
   options: string[];
   other?: boolean;
   max?: number;
-  // An option that clears every other choice (e.g. "No incidents").
+  // Options that clear every other choice (e.g. "Don't know").
   exclusive?: string[];
 };
-export type MatrixQuestion = Base & { type: "matrix"; rows: string[]; scale: string[] };
-export type TextQuestion = Base & { type: "text" };
+// A date picker plus a tap-to-answer shift choice. Value: { date, shift }.
+export type WhenQuestion = Base & { type: "when"; shifts: string[] };
+// `short` renders a one-line input instead of a textarea.
+export type TextQuestion = Base & { type: "text"; short?: boolean; placeholder?: string };
 
-export type Question = SingleQuestion | MultiQuestion | MatrixQuestion | TextQuestion;
+export type Question = SingleQuestion | MultiQuestion | WhenQuestion | TextQuestion;
 export type Section = { id: string; title: string; intro?: string; questions: Question[] };
 
-// single -> string, multi -> string[], matrix -> Record<row, scale value>, text -> string
+// single -> string, multi -> string[], when -> { date, shift }, text -> string
 export type Answers = Record<string, string | string[] | Record<string, string>>;
 
 export const OTHER = "Other";
 
-const AGREE = ["Strongly disagree", "Somewhat disagree", "Neither agree nor disagree", "Somewhat agree", "Strongly agree"];
+export const INTRO =
+  "This takes about 2 minutes. You can stay anonymous. Every incident counts, including verbal abuse. Reports help improve safety at your workplace and are never used against you.";
+
+// TODO: replace with the real contacts before launch.
+export const SUPPORT_CONTACT = "[ESD / employer support contact]";
+export const OFFICIAL_PROCEDURE = "[link / procedure]";
+
+const NOT_REPORTED = "Not reported";
+const WANTS_CONTACT = "Yes, please contact me";
 
 export const sections: Section[] = [
   {
     id: "about",
-    title: "About your work",
-    intro: "We only ask what helps us spot patterns. Nothing here identifies you personally.",
+    title: "About you",
     questions: [
-      { id: "location", type: "single", label: "Where is your facility located?", options: ["United States", "Czech Republic"], other: true },
       {
-        id: "facility",
+        id: "role",
         type: "single",
-        label: "What kind of facility do you work in?",
-        options: ["Hospital - City", "Hospital - Suburbs / Region", "Hospital - University", "Day Clinic", "Medical Center"],
-        other: true,
+        label: "Your role",
+        required: true,
+        options: ["Nurse", "Nursing assistant", "Doctor", "Other healthcare staff", "Non-clinical staff", "Prefer not to say"],
       },
-      { id: "role", type: "single", label: "What is your role?", options: ["Nurse", "Doctor", "Resident/Intern", "Receptionist/Administrative"], other: true },
+      { id: "workplace", type: "single", label: "Where do you work?", required: true, options: ["Hospital", "Hospice"], other: true },
+      { id: "department", type: "text", short: true, label: "Department / ward" },
+    ],
+  },
+  {
+    id: "what",
+    title: "What happened",
+    questions: [
       {
-        id: "department",
-        type: "single",
-        label: "Which department or unit do you mainly work in?",
+        id: "when",
+        type: "when",
+        label: "Date and time of the incident",
+        shifts: ["Day shift", "Night shift", "Weekend", "Don't remember"],
+      },
+      {
+        id: "incidentType",
+        type: "multi",
+        label: "What type of incident was it?",
+        help: "Select all that apply.",
+        required: true,
         options: [
-          "Emergency",
-          "Psychiatry / mental health",
-          "Internal medicine",
-          "Surgery",
-          "Pediatrics",
-          "Outpatient / clinic",
-          "Intensive care",
-          "Reception / administration",
+          "Verbal insults",
+          "Threats",
+          "Physical assault or attempted assault",
+          "Sexual harassment",
+          "Bullying or intimidation by a colleague",
+          "Bullying or intimidation by a supervisor",
         ],
         other: true,
       },
       {
-        id: "shifts",
+        id: "involved",
         type: "multi",
-        label: "Which shifts do you usually work?",
+        label: "Who was involved?",
         help: "Select all that apply.",
-        options: ["Day shifts", "Evening shifts", "Night shifts", "Rotating shifts"],
+        required: true,
+        options: [
+          "Patient",
+          "Family member / visitor",
+          "Doctor",
+          "Nurse / nursing assistant",
+          "Supervisor / management",
+          "Other staff",
+          "Unknown",
+        ],
+        exclusive: ["Unknown"],
+      },
+      {
+        id: "place",
+        type: "single",
+        label: "Where did it happen?",
+        options: ["Patient room", "Corridor", "Waiting area / entrance", "Nurses' station", "Outside the building"],
         other: true,
       },
-      { id: "alone", type: "single", label: "How often do you work alone, without a colleague nearby?", options: ["Never", "Rarely", "Sometimes", "Often", "Always"] },
+      {
+        id: "repeat",
+        type: "single",
+        label: "Has this happened before with the same person or in the same situation?",
+        options: ["First time", "2–5 times", "More than 5 times", "Not sure"],
+      },
+      { id: "description", type: "text", label: "Briefly describe what happened", placeholder: "Please don't include names or patient details." },
+    ],
+  },
+  {
+    id: "context",
+    title: "Context and triggers",
+    questions: [
+      {
+        id: "contributors",
+        type: "multi",
+        label: "What do you think contributed to the incident?",
+        help: "Select all that apply.",
+        options: [
+          "Long waiting time",
+          "Communication breakdown or misunderstanding",
+          "Patient confusion or disorientation (e.g. dementia, medication)",
+          "Distressed or grieving family member",
+          "Alcohol or drugs",
+          "Refused request or treatment",
+          "Not enough staff on shift",
+          "Conflict between staff",
+          "Don't know",
+        ],
+        exclusive: ["Don't know"],
+        other: true,
+      },
+      { id: "alone", type: "single", label: "Were you alone when it happened?", options: ["Yes", "No", "Prefer not to say"] },
+      {
+        id: "help",
+        type: "single",
+        label: "Did you get help during the incident?",
+        options: ["Yes, quickly", "Yes, but it took too long", "No help was available", "I didn't need help"],
+      },
     ],
   },
   {
     id: "measures",
     title: "Safety measures",
-    intro: "How available and effective are these measures at your facility?",
     questions: [
       {
-        id: "measures",
-        type: "matrix",
-        label: "For each measure, choose the option that best describes your facility.",
-        rows: [
-          "Environmental controls (e.g., panic buttons, secured doors)",
-          "Administrative controls (e.g., strict visitor policies, clear signage)",
-          "Training (e.g., verbal de-escalation, physical self-defense)",
-          "Security personnel presence",
-          "Post-incident support/debriefing",
-        ],
-        scale: ["Not implemented", "Not effective at all", "Somewhat ineffective", "Somewhat effective", "Very effective", "Not sure or N/A"],
-      },
-      {
-        id: "barriers",
+        id: "available",
         type: "multi",
-        label: "What are the main barriers to implementing better security measures in your unit?",
-        help: "Select up to three.",
-        max: 3,
-        options: [
-          "Understaffing",
-          "Lack of time for training",
-          "Lack of budget or resources",
-          "Lack of leadership support or follow-through",
-          'A culture that normalizes workplace violence as "part of the job"',
-        ],
-        other: true,
-      },
-    ],
-  },
-  {
-    id: "incidents",
-    title: "Incidents",
-    intro: "Think about the past 6 months. You can skip anything you don't want to answer.",
-    questions: [
-      {
-        id: "frequency",
-        type: "matrix",
-        label: "In the past 6 months, how often have you experienced each of the following?",
-        rows: [
-          "Verbal abuse or threats from patients/visitors",
-          "Physical aggression from patients/visitors",
-          "Horizontal violence (bullying or intimidation from coworkers/management)",
-          "Sexual harassment",
-        ],
-        scale: ["Never", "Once", "2-5 times", "More than 5 times"],
+        label: "Which of these were available to you?",
+        help: "Select all that apply.",
+        options: ["Panic / SOS button", "Colleagues nearby", "Security staff", "Locked or secured entrance", "Cameras", "None of these", "Don't know"],
+        exclusive: ["None of these", "Don't know"],
       },
       {
-        id: "worstType",
+        id: "procedure",
         type: "single",
-        label: "Which incident type has most negatively impacted your sense of security in the past 6 months?",
-        options: [
-          "Verbal abuse or threats from patients/visitors",
-          "Physical aggression from patients/visitors",
-          "Horizontal violence (bullying or intimidation from coworkers/management)",
-          "Sexual harassment",
-          "No incidents",
-        ],
-        other: true,
+        label: "Did you know what to do during the incident?",
+        options: ["Yes, there is a clear procedure", "Somewhat", "No"],
       },
       {
-        id: "warningSigns",
+        id: "harm",
         type: "multi",
-        label: "Which of these behaviors have you observed before an incident escalated?",
+        label: "Were you harmed?",
         help: "Select all that apply.",
-        options: [
-          "Increased irritability or impulsivity",
-          "Confusion or disorientation",
-          "Unwillingness to follow directions or anger when requests are denied",
-          "Attacking objects (e.g., slamming doors, throwing items)",
-          "None observed",
-        ],
-        exclusive: ["None observed"],
-        other: true,
-      },
-      {
-        id: "factors",
-        type: "multi",
-        label: "Which factors contributed to the incidents you experienced or witnessed?",
-        help: "Select all that apply.",
-        options: [
-          "Immediate trigger: Patient cognitive impairment, confusion, or substance withdrawal",
-          "Operational: Long wait times or delayed care",
-          "Operational: Severe staffing shortages",
-          "Protective measures: Lack of physical barriers",
-          "Protective measures: Poor security presence",
-          "No incidents",
-        ],
-        exclusive: ["No incidents"],
-        other: true,
+        options: ["No", "Physical injury", "Emotional distress", "Needed time off work", "Prefer not to say"],
+        exclusive: ["No", "Prefer not to say"],
       },
     ],
   },
   {
     id: "reporting",
-    title: "Attitudes and reporting",
+    title: "Reporting and support",
     questions: [
       {
-        id: "attitudes",
-        type: "matrix",
-        label: "How much do you agree with each statement?",
-        rows: [
-          "I feel safe at work.",
-          "I know how to respond when a situation escalates.",
-          "I know whom to contact for help in a potentially unsafe situation.",
-          "I know how to report a safety incident in my organization.",
-        ],
-        scale: [...AGREE, "Not sure"],
-      },
-      {
-        id: "reported",
+        id: "reportedElsewhere",
         type: "single",
-        label: "In the past six months, have you reported a safety incident you experienced at work?",
-        options: ["Yes, all incidents.", "Yes, some incidents.", "No, none of the incidents.", "I did not experience any incidents."],
+        label: "Have you reported this anywhere else?",
+        options: ["Supervisor", "Official hospital/hospice system", "Colleague only", NOT_REPORTED],
       },
       {
         id: "whyNot",
         type: "multi",
-        label: "If you did not report some or all incidents, why?",
+        label: "Why not?",
         help: "Select all that apply.",
-        showIf: (a) => a.reported === "Yes, some incidents." || a.reported === "No, none of the incidents.",
+        showIf: (a) => a.reportedElsewhere === NOT_REPORTED,
         options: [
-          "I did not know how or where to report.",
-          "No reporting process was available.",
-          "Reporting was too time-consuming or difficult.",
-          "I did not consider the incident serious enough.",
-          "I considered it part of the job.",
-          "I was concerned about negative consequences.",
-          "I did not believe reporting would lead to action.",
+          "It's part of the job",
+          "It takes too much time",
+          "I didn't know how",
+          "Nothing would change",
+          "Fear of negative consequences",
+          "It didn't seem serious enough",
         ],
         other: true,
       },
+      { id: "followUp", type: "single", label: "Would you like support or follow-up?", options: ["No", WANTS_CONTACT] },
       {
-        id: "afterReport",
-        type: "matrix",
-        label: "If you reported an incident, how much do you agree with each statement?",
-        showIf: (a) => a.reported === "Yes, all incidents." || a.reported === "Yes, some incidents.",
-        rows: ["I received the support I needed after reporting an incident.", "I received feedback on how my report was handled."],
-        scale: [...AGREE, "Not sure or N/A"],
+        id: "contact",
+        type: "text",
+        short: true,
+        label: "Email or phone",
+        help: "Only used to contact you about support. Leave blank to stay fully anonymous.",
+        showIf: (a) => a.followUp === WANTS_CONTACT,
       },
     ],
   },
   {
-    id: "open",
-    title: "In your own words",
-    intro: "Please don't include names, patient details, or anything that could identify a specific person.",
+    id: "prevention",
+    title: "Prevention",
+    intro: "Optional.",
     questions: [
       {
-        id: "missingInfo",
-        type: "text",
-        label: "What is the biggest piece of information not captured in standard reports that you think would make incident prevention easier?",
+        id: "wouldHelp",
+        type: "multi",
+        label: "What would have helped prevent this or keep you safer?",
+        help: "Select all that apply.",
+        options: [
+          "Cameras",
+          "Secured entrances",
+          "SOS / panic button",
+          "More staff on shift",
+          "Security staff",
+          "De-escalation training",
+          "Clearer procedures",
+          "Better communication with patients / families",
+        ],
+        other: true,
       },
-      { id: "anythingElse", type: "text", label: "Anything else you'd like to add?" },
     ],
   },
 ];
+
+export const allQuestions = sections.flatMap((s) => s.questions);
+
+// 30-second quick report: where you work, incident type, who was involved.
+const QUICK_IDS = ["workplace", "incidentType", "involved"];
+export const quickSections: Section[] = [
+  { id: "quick", title: "Quick report", questions: allQuestions.filter((q) => QUICK_IDS.includes(q.id)) },
+];
+
+export function isVisible(q: Question, answers: Answers) {
+  return !q.showIf || q.showIf(answers);
+}
+
+// Pass `other` to also require text when "Other" is the only choice.
+export function isAnswered(value: Answers[string] | undefined, other?: string) {
+  if (value === undefined) return false;
+  const needsOther = other !== undefined && other.trim() === "";
+  if (typeof value === "string") return value.trim() !== "" && !(value === OTHER && needsOther);
+  if (Array.isArray(value)) return value.length > 0 && !(value.length === 1 && value[0] === OTHER && needsOther);
+  return Object.values(value).some((v) => v.trim() !== "");
+}

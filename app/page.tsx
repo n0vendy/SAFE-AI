@@ -13,7 +13,7 @@ const PRIVACY = [
   { title: "No names, no accounts", text: "We never ask who you are. There is nothing to sign in to." },
   { title: "Only what's needed", text: "Questions describe the work context — role, unit, shift — never a specific person." },
   { title: "Pooled, never singled out", text: "Results are shown only in aggregate, so no individual report can be picked out." },
-  { title: "You stay in control", text: "Every question is optional. Skip anything you'd rather not answer." },
+  { title: "You stay in control", text: "Only four questions are required. Skip anything you'd rather not answer." },
 ];
 
 export default function Home() {
@@ -134,7 +134,7 @@ export default function Home() {
       <section className="cta">
         <div className="container cta-inner">
           <h2>Something happened at work?</h2>
-          <p>It takes about 5 minutes. No names. No login.</p>
+          <p>It takes about 2 minutes — or 30 seconds in quick mode. No names. No login.</p>
           <Link className="btn btn-light" href="/report">
             Start an anonymous report
           </Link>

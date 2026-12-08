@@ -1,6 +1,7 @@
-import { sections } from "@/lib/survey";
+import { allQuestions } from "@/lib/survey";
 
-const KNOWN_IDS = new Set(sections.flatMap((s) => s.questions.flatMap((q) => [q.id, `${q.id}_other`])));
+const KNOWN_IDS = new Set(allQuestions.flatMap((q) => [q.id, `${q.id}_other`]));
+const RECEIPT = /^SAFE-[0-9A-F]{8}$/;
 const MAX_BODY_BYTES = 20_000;
 
 export async function POST(request: Request) {
@@ -14,7 +15,7 @@ export async function POST(request: Request) {
     return Response.json({ error: "Invalid report." }, { status: 400 });
   }
 
-  const answers = (body as { answers?: unknown })?.answers;
+  const { answers, mode, followUpOf } = (body ?? {}) as { answers?: unknown; mode?: unknown; followUpOf?: unknown };
   if (!answers || typeof answers !== "object" || Array.isArray(answers)) {
     return Response.json({ error: "Invalid report." }, { status: 400 });
   }
@@ -26,7 +27,13 @@ export async function POST(request: Request) {
   }
 
   // Store with a coarse month only (no IP, no exact timestamp, no user agent).
-  const report = { answers: clean, month: new Date().toISOString().slice(0, 7) };
+  // A full report can add details to an earlier quick report via its anonymous receipt.
+  const report = {
+    answers: clean,
+    mode: mode === "quick" ? "quick" : "full",
+    followUpOf: typeof followUpOf === "string" && RECEIPT.test(followUpOf) ? followUpOf : null,
+    month: new Date().toISOString().slice(0, 7),
+  };
   // TODO: persist `report` to a database (e.g. Vercel Postgres / Neon). Nothing is stored yet.
   void report;
 
